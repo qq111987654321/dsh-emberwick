@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Emberwick",
+    "description": "On agent creation, burns old tool results in a session into one-line summaries, keeping the most recent outputs and every conversation message intact. Original events stay in the session log."
+  }
+}
