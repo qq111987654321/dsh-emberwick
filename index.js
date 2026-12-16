@@ -1,6 +1,7 @@
 /**
- * tool-result-burn —— 事后焚烧旧的工具结果。
+ * Emberwick (dsh-emberwick) — 事后焚烧旧的工具结果。
  *
+ * 触发：agent/created 时一次 + 每天本地零点一次。
  * 看过的、用过的工具输出，事后替换成一行结论；
  * 对话消息与 assistant 回复不动。原档仍留在 session log 里（shadowed）。
  */
@@ -36,6 +37,8 @@ function burnSession(session, cfg) {
     try {
       const original = session.deriveEventMessage(ev);
       if (!original) continue;
+      const text = (Array.isArray(original.content) ? original.content : []).map(textOf).join('\n').trimStart();
+      if (text.startsWith(MARK)) continue;
       const message = { ...original, content: [{ type: 'text', text: summarize(original, cfg) }] };
       session.append('compaction/prune', {
         shadowedRange: { start: seq, end: seq },
@@ -56,12 +59,47 @@ function burnSession(session, cfg) {
 
 export function apply(ctx, config = {}) {
   const cfg = { ...DEFAULTS, ...config };
-  ctx.on('agent/created', ({ agent }) => {
+  const agents = new Set();
+  let timer = null;
+  let disposed = false;
+
+  const burnAgent = (agent) => {
     try {
       const n = burnSession(agent?.session, cfg);
       if (n) console.error(`[burn] 焚烧了 ${n} 条旧工具结果`);
     } catch (error) {
       console.error('[burn] failed', error);
     }
+  };
+
+  const scheduleMidnight = () => {
+    if (disposed) return;
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+    const delay = Math.max(1000, next.getTime() - now.getTime());
+    timer = setTimeout(() => {
+      timer = null;
+      if (disposed) return;
+      for (const agent of [...agents]) burnAgent(agent);
+      scheduleMidnight();
+    }, delay);
+    if (typeof timer.unref === 'function') timer.unref();
+  };
+
+  ctx.on('agent/created', ({ agent }) => {
+    if (agent) agents.add(agent);
+    burnAgent(agent);
   });
+
+  ctx.on('agent/turn-stopping', ({ agent }) => {
+    if (agent) agents.add(agent);
+  });
+
+  ctx.on('dispose', () => {
+    disposed = true;
+    if (timer) clearTimeout(timer);
+    agents.clear();
+  });
+
+  scheduleMidnight();
 }
