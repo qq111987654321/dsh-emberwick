@@ -1,7 +1,7 @@
 /**
  * Emberwick (dsh-emberwick) — 事后焚烧旧的工具结果。
  *
- * 触发：agent/created 时一次 + 每天本地零点一次。
+ * 触发：每天本地零点一次。
  * 看过的、用过的工具输出，事后替换成一行结论；
  * 对话消息与 assistant 回复不动。原档仍留在 session log 里（shadowed）。
  */
@@ -88,7 +88,6 @@ export function apply(ctx, config = {}) {
 
   ctx.on('agent/created', ({ agent }) => {
     if (agent) agents.add(agent);
-    burnAgent(agent);
   });
 
   ctx.on('agent/turn-stopping', ({ agent }) => {

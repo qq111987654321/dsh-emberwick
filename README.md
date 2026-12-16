@@ -6,11 +6,11 @@
 [已焚烧] call:1234abcd 输出 1834 字：...
 ```
 
-一个 DeepSeek Harness (`dsh`) 小插件：在 agent 创建时、以及每天本地零点，会把会话里越攒越厚的旧工具结果（截图、检索、命令回显）烧成一行摘要，只保留最近几条。对话消息和助手回复不动；原档仍留在 session log 里。
+一个 DeepSeek Harness (`dsh`) 小插件：每天本地零点，会把会话里越攒越厚的旧工具结果（截图、检索、命令回显）烧成一行摘要，只保留最近几条。对话消息和助手回复不动；原档仍留在 session log 里。
 
 ## 它做什么
 
-- 触发：**agent 创建时**与**每天本地零点**各扫一遍当前会话表面上的 `tool/result` 事件。
+- 触发：**每天本地零点**扫一遍当前会话表面上的 `tool/result` 事件。
 - 最后 `keepTurns` 条工具结果原样保留（默认 **3**）。
 - 更早的每条替换成一行：
   `[已焚烧] call:<8 位 id> 输出 <字数> 字：<summaryChars 个字符>`
@@ -63,6 +63,6 @@ MIT.
 
 **Emberwick** burns old tool results in a DeepSeek Harness session into one-line summaries.
 
-At agent creation and at local midnight, it keeps the most recent `keepTurns` tool results and replaces every earlier `tool/result` on the session surface with one line: `[已焚烧] call:<id8> 输出 <chars> 字：<summary>`. Lines that already start with `[已焚烧]` are skipped. User and assistant messages are left untouched, and the original events remain in the session log (shadowed, not deleted). No per-turn patrols, no extra model calls, no network.
+Daily at local midnight, it keeps the most recent `keepTurns` tool results and replaces every earlier `tool/result` on the session surface with one line: `[已焚烧] call:<id8> 输出 <chars> 字：<summary>`. Lines that already start with `[已焚烧]` are skipped. User and assistant messages are left untouched, and the original events remain in the session log (shadowed, not deleted). No per-turn patrols, no extra model calls, no network.
 
 Install: `dsh plugin --profile <profile> add dsh-emberwick` (once published on npm) or from the marketplace after listing. Configure `keepTurns` (default 3) and `summaryChars` (default 80) in the profile's `cordis.patch.yml`. Tested on DSH 0.2.2-rc.5. MIT.
