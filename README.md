@@ -6,11 +6,12 @@
 [已焚烧] call:1234abcd 输出 1834 字：...
 ```
 
-一个 DeepSeek Harness (`dsh`) 小插件：在 agent 创建时（平台重启、恢复旧会话也会走到）以及每天本地零点，会把会话里越攒越厚的旧工具结果（截图、检索、命令回显）烧成一行摘要，只保留最近几条。对话消息和助手回复不动；原档仍留在 session log 里。
+一个 DeepSeek Harness (`dsh`) 小插件：每天本地零点立一个“待烧”标记，等你下一轮跟它说话时（turn 刚打开），把那个会话里越攒越厚的旧工具结果（截图、检索、命令回显）烧成一行摘要，只保留最近几条。只烧这一个会话，不动子代理和其他会话。对话消息和助手回复不动；原档仍留在 session log 里。
 
 ## 它做什么
 
-- 触发：**agent 创建时**（含平台重启后恢复会话）与**每天本地零点**各扫一遍当前会话表面上的 `tool/result` 事件。开新会话没有旧账，就自然空过。
+- 触发：**每天本地零点**立一个待烧标记；下一轮对话开始前（`agent/pre-step`，此时 turn 已打开）才真正动手，只扫这个会话表面上的 `tool/result` 事件。
+- 为什么不在零点当场烧：DSH 的 v4 会话格式要求 `tool/result` 的 surface 替换必须落在一个开着的 turn 里，否则 session log 下次加载会被判 corrupt（`tool/result is outside an open turn`）。零点是开关，不是烧的时间点。
 - 最后 `keepTurns` 条工具结果原样保留（默认 **3**）。
 - 更早的每条替换成一行：
   `[已焚烧] call:<8 位 id> 输出 <字数> 字：<summaryChars 个字符>`
@@ -63,6 +64,6 @@ MIT.
 
 **Emberwick** burns old tool results in a DeepSeek Harness session into one-line summaries.
 
-On agent creation (which includes resuming a session after a platform restart) and daily at local midnight, it keeps the most recent `keepTurns` tool results and replaces every earlier `tool/result` on the session surface with one line: `[已焚烧] call:<id8> 输出 <chars> 字：<summary>`. Lines that already start with `[已焚烧]` are skipped. User and assistant messages are left untouched, and the original events remain in the session log (shadowed, not deleted). No per-turn patrols, no extra model calls, no network.
+At local midnight it arms a "pending burn" flag; the actual burn happens at the next turn start (`agent/pre-step`, once the turn is open), for that one conversation session only (subagent sessions are skipped). It keeps the most recent `keepTurns` tool results and replaces every earlier `tool/result` on the session surface with one line: `[已焚烧] call:<id8> 输出 <chars> 字：<summary>`. Lines that already start with `[已焚烧]` are skipped. User and assistant messages are left untouched, and the original events remain in the session log (shadowed, not deleted). The v4 session format requires surface replacements to happen inside an open turn, which is why the midnight timer only arms the flag instead of writing immediately. No per-turn patrols, no extra model calls, no network.
 
 Install: `dsh plugin --profile <profile> add dsh-emberwick` (once published on npm) or from the marketplace after listing. Configure `keepTurns` (default 3) and `summaryChars` (default 80) in the profile's `cordis.patch.yml`. Tested on DSH 0.2.2-rc.5. MIT.

@@ -1,7 +1,15 @@
 /**
  * Emberwick (dsh-emberwick) — 事后焚烧旧的工具结果。
  *
- * 触发：agent/created 时一次（平台重启/会话恢复会走到这里）+ 每天本地零点一次。
+ * 触发：每天本地零点立一个“待烧”标记；下一轮对话开始前
+ * （agent/pre-step，此时 turn 已经开着）真正烧一次。
+ *
+ * 注意：不能在其他时刻写 surface 替换。DSH 的 v4 会话格式要求
+ * tool/result 的 replace 必须落在一个开着的 turn 里，否则这份
+ * session log 在下次加载时会被判成 corrupt（tool/result is
+ * outside an open turn）。零点那一刻通常没有 turn，所以只立标记。
+ *
+ * 只烧下一轮开口的那个会话，不动子代理会话，也不去动别的会话的旧账。
  * 看过的、用过的工具输出，事后替换成一行结论；
  * 对话消息与 assistant 回复不动。原档仍留在 session log 里（shadowed）。
  */
@@ -59,8 +67,8 @@ function burnSession(session, cfg) {
 
 export function apply(ctx, config = {}) {
   const cfg = { ...DEFAULTS, ...config };
-  const agents = new Set();
   let timer = null;
+  let pending = false;
   let disposed = false;
 
   const burnAgent = (agent) => {
@@ -80,25 +88,28 @@ export function apply(ctx, config = {}) {
     timer = setTimeout(() => {
       timer = null;
       if (disposed) return;
-      for (const agent of [...agents]) burnAgent(agent);
+      pending = true;
       scheduleMidnight();
     }, delay);
     if (typeof timer.unref === 'function') timer.unref();
   };
 
-  ctx.on('agent/created', ({ agent }) => {
-    if (agent) agents.add(agent);
-    burnAgent(agent);
-  });
-
-  ctx.on('agent/turn-stopping', ({ agent }) => {
-    if (agent) agents.add(agent);
+  // agent/pre-step 是 turn 打开之后的第一个钩子；surface 替换只能在这里写。
+  ctx.on('agent/pre-step', async (payload, next) => {
+    const agent = payload?.agent;
+    const header = agent?.session?.header;
+    const isSubagent = header?.origin === 'subagent' || (header?.delegationDepth ?? 0) > 0;
+    if (pending && !isSubagent) {
+      pending = false;
+      burnAgent(agent);
+    }
+    return next();
   });
 
   ctx.on('dispose', () => {
     disposed = true;
     if (timer) clearTimeout(timer);
-    agents.clear();
+    timer = null;
   });
 
   scheduleMidnight();
