@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Emberwick",
-    "description": "Burns old tool results in a session into one-line summaries daily at local midnight, keeping recent outputs and every conversation message intact. Original events stay in the session log."
+    "description": "Burns old tool results in a session into one-line summaries at agent creation and daily at local midnight, keeping recent outputs and every conversation message intact. Original events stay in the session log."
   }
 }

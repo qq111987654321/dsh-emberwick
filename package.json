@@ -1,7 +1,7 @@
 {
   "name": "dsh-emberwick",
-  "version": "0.1.2",
-  "description": "Burn old tool results in a DeepSeek Harness session into one-line summaries daily at local midnight, keeping recent outputs and every conversation message intact.",
+  "version": "0.1.3",
+  "description": "Burn old tool results in a DeepSeek Harness session into one-line summaries at agent creation and daily at local midnight, keeping recent outputs and every conversation message intact.",
   "license": "MIT",
   "author": "qq111987654321",
   "homepage": "https://github.com/qq111987654321/dsh-emberwick#readme",
