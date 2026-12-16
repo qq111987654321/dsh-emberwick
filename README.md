@@ -1,32 +1,31 @@
 # Emberwick · 余烬
 
-**把旧工具结果烧成一行。**
+**把旧的工作回合烧成结论。**
 
-```text
-[已焚烧] call:1234abcd 输出 1834 字：...
-```
+一个 DeepSeek Harness (`dsh`) 小插件：每天本地零点立一个“待烧”标记；下一轮对话开始时，把会话里旧的工作回合——用过工具的编程、翻源码、查资料、读文件、打游戏算数值……——压成一条插件快照。快照保留助手当时写下的结论，思考、工具调用和工具回显一起烧掉。**纯聊天回合、用户消息和当前正在进行的回合都不动。**
 
-一个 DeepSeek Harness (`dsh`) 小插件：每天本地零点立一个“待烧”标记，等你下一轮跟它说话时（turn 刚打开），把那个会话里越攒越厚的旧工具结果（截图、检索、命令回显）烧成一行摘要，只保留最近几条。只烧这一个会话，不动子代理和其他会话。对话消息和助手回复不动；原档仍留在 session log 里。
+## 它怎么判断
 
-## 它做什么
+- 一个回合（turn）里只要有 `assistant/message` 带 `tool-call` 块，就算**工作回合**。
+- 工作回合里连续的 `assistant/message` 与 `tool/result` 整段替换成一条 `user/message` 插件快照；快照正文是当时留下的可见结论。
+- 没有工具调用的纯聊天回合，思考原样保留。
+- 当前回合（正在跑的这一轮）不烧；换窗、重启时已烧掉的旧回合也不会再回来。
+- 原事件仍留在 session log 里，不是物理删除；被烧掉的只是会话表面（模型看到的上下文）。
 
-- 触发：**每天本地零点**立一个待烧标记；下一轮对话开始前（`agent/pre-step`，此时 turn 已打开）才真正动手，只扫这个会话表面上的 `tool/result` 事件。
-- 为什么不在零点当场烧：DSH 的 v4 会话格式要求 `tool/result` 的 surface 替换必须落在一个开着的 turn 里，否则 session log 下次加载会被判 corrupt（`tool/result is outside an open turn`）。零点是开关，不是烧的时间点。
-- 最后 `keepTurns` 条工具结果原样保留（默认 **3**）。
-- 更早的每条替换成一行：
-  `[已焚烧] call:<8 位 id> 输出 <字数> 字：<summaryChars 个字符>`
-- 已经带 `[已焚烧]` 的行会被跳过，不会重复套娃。
-- 不碰 user / assistant 消息，也不改系统提示。
-- 原事件仍留在 session log 里（通过 `compaction/prune` 记 shadow，再用 `surfaceOp: replace` 换显示行），不是物理删除。
+## 触发
+
+和 0.1.4 一样：
+
+- 每天本地零点，插件只立一个 `pending` 标记。
+- 下一个非子代理会话发起对话时，在 `agent/pre-step`（turn 已开、模型请求之前）处理一次。
+- 零点时 DSH 需是开着的；如果电脑睡眠，醒来后的定时器会补上这个标记。
 - 没有每轮巡逻、没有额外模型调用、不联网。
-
-被烧掉的细节不会再出现在默认上下文里。要找回原文，去 session log 的 shadowed 事件里找。
 
 ## 安装
 
 插件市场收录后：**插件 → 发现**，搜 **余烬** 或 **Emberwick**。
 
-命令行（npm，发布后）：
+命令行：
 
 ```sh
 dsh plugin --profile <profile> add dsh-emberwick
@@ -40,15 +39,12 @@ dsh plugin --profile <profile> add github:qq111987654321/dsh-emberwick
 
 ## 配置
 
-默认值在 `index.js` 里；可以在 profile 的 `cordis.patch.yml` 里覆盖：
+没有可调参数。插件只在零点后的下一轮做一次清扫。
 
-```yaml
-- id: emberwick
-  name: dsh-emberwick
-  config:
-    keepTurns: 3      # how many recent tool results stay untouchable
-    summaryChars: 80  # how many characters to keep in each burned line
-```
+## 版本
+
+- **0.2.0**：从“只烧工具结果”升级为“烧旧工作回合”：思考、工具调用、工具回显压成一条快照，保留可见结论；纯聊天回合不动。
+- **0.1.4**：零点立标记，下一轮 `agent/pre-step` 烧旧 `tool/result`；已验证会话格式合法。
 
 ## 兼容性
 
@@ -62,8 +58,10 @@ MIT.
 
 ## English
 
-**Emberwick** burns old tool results in a DeepSeek Harness session into one-line summaries.
+**Emberwick** turns old work turns into conclusions.
 
-At local midnight it arms a "pending burn" flag; the actual burn happens at the next turn start (`agent/pre-step`, once the turn is open), for that one conversation session only (subagent sessions are skipped). It keeps the most recent `keepTurns` tool results and replaces every earlier `tool/result` on the session surface with one line: `[已焚烧] call:<id8> 输出 <chars> 字：<summary>`. Lines that already start with `[已焚烧]` are skipped. User and assistant messages are left untouched, and the original events remain in the session log (shadowed, not deleted). The v4 session format requires surface replacements to happen inside an open turn, which is why the midnight timer only arms the flag instead of writing immediately. No per-turn patrols, no extra model calls, no network.
+Daily at local midnight it arms a one-shot flag. At the next turn start (`agent/pre-step`, inside the open turn), an old **work turn** — a turn whose assistant messages contain `tool-call` blocks (coding, reading files, research, game math) — is replaced wholesale by one plugin snapshot. The snapshot keeps the assistant's visible conclusion; the reasoning, tool calls, and tool results are burned from the session surface. Pure chat turns, user messages, and the currently open turn are untouched.
 
-Install: `dsh plugin --profile <profile> add dsh-emberwick` (once published on npm) or from the marketplace after listing. Configure `keepTurns` (default 3) and `summaryChars` (default 80) in the profile's `cordis.patch.yml`. Tested on DSH 0.2.2-rc.5. MIT.
+Trigger: local midnight arms the flag; the first non-subagent turn after that applies it once. The process must be running at midnight; if the machine sleeps, the timer catches up on wake. No per-turn patrols, no extra model calls, no network.
+
+No configuration. Tested on DSH 0.2.2-rc.5. MIT.

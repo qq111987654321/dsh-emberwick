@@ -1,7 +1,7 @@
 {
   "name": "dsh-emberwick",
-  "version": "0.1.4",
-  "description": "Burn old tool results in a DeepSeek Harness session into one-line summaries daily at local midnight (applied at the next turn start, inside an open turn), keeping recent outputs and every conversation message intact.",
+  "version": "0.2.0",
+  "description": "At local midnight, compact old tool-using work turns in a DeepSeek Harness session into short plugin snapshots: reasoning, tool calls, and tool results are burned while the visible conclusions remain. Pure chat turns are untouched.",
   "license": "MIT",
   "author": "qq111987654321",
   "homepage": "https://github.com/qq111987654321/dsh-emberwick#readme",
@@ -34,7 +34,8 @@
     "deepseek-harness",
     "context",
     "compaction",
-    "tool-result",
+    "reasoning",
+    "work-turns",
     "burn",
     "session"
   ],
