@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Emberwick",
-    "description": "At local midnight it arms a one-shot flag; at the next turn start, old work turns that used tools (coding, reading files, research, game math) are compacted into a single plugin snapshot: reasoning and tool traces are burned, while the conclusions stay. Pure chat turns and the current turn are untouched."
+    "description": "At around 65% context, asks the main model to rewrite the entire old session before the latest three original turns into a new old-history summary."
   }
 }

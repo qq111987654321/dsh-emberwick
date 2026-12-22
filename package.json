@@ -1,7 +1,7 @@
 {
   "name": "dsh-emberwick",
-  "version": "0.2.0",
-  "description": "At local midnight, compact old tool-using work turns in a DeepSeek Harness session into short plugin snapshots: reasoning, tool calls, and tool results are burned while the visible conclusions remain. Pure chat turns are untouched.",
+  "version": "0.3.0",
+  "description": "At 65% context, asks the main model to rewrite the entire old conversation before the latest three original turns into a new old-history summary. The main model writes the summary itself; the plugin keeps the latest three original turns.",
   "license": "MIT",
   "author": "qq111987654321",
   "homepage": "https://github.com/qq111987654321/dsh-emberwick#readme",
@@ -34,8 +34,8 @@
     "deepseek-harness",
     "context",
     "compaction",
-    "reasoning",
-    "work-turns",
+    "rewrite",
+    "summary",
     "burn",
     "session"
   ],
